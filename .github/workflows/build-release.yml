@@ -1,4 +1,4 @@
-# This is the workflow used for the public release repository (https://github.com/rrmassey/PromptPilot-releases). 
+# This is the workflow used for the public release repository (https://github.com/rrmassey/starline-releases). 
 
 name: Build and Release
 on:
@@ -21,7 +21,7 @@ jobs:
       - name: Checkout private source
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
-          repository: rrmassey/PromptPilot_v2.5
+          repository: rrmassey/starline
           token: ${{ secrets.SOURCE_REPO_PAT }}
           ref: main
 
@@ -50,7 +50,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git remote set-url origin "https://x-access-token:${SOURCE_REPO_PAT}@github.com/rrmassey/PromptPilot_v2.5.git"
+          git remote set-url origin "https://x-access-token:${SOURCE_REPO_PAT}@github.com/rrmassey/starline.git"
           git add package.json package-lock.json desktop/package.json desktop/package-lock.json desktop/src-tauri/Cargo.toml desktop/src-tauri/Cargo.lock desktop/src-tauri/tauri.conf.json src/config.ts docs/ARCHITECTURE.md
           git diff --staged --quiet || git commit -m "chore: bump version to ${VERSION} [skip ci]"
           git push origin HEAD:main
@@ -69,15 +69,15 @@ jobs:
           fi
 
           # Create release only if it doesn't already exist (idempotent for re-runs)
-          if ! gh release view "$TAG" --repo rrmassey/PromptPilot-releases >/dev/null 2>&1; then
+          if ! gh release view "$TAG" --repo rrmassey/starline-releases >/dev/null 2>&1; then
             gh release create "$TAG" \
-              --repo rrmassey/PromptPilot-releases \
-              --title "PromptPilot $TAG" \
+              --repo rrmassey/starline-releases \
+              --title "Starline $TAG" \
               --notes "See the assets to download this version and install."
           fi
 
           # Fetch numeric release ID via gh api (no --repo flag; path is fully qualified)
-          RELEASE_ID=$(gh api /repos/rrmassey/PromptPilot-releases/releases/tags/"$TAG" --jq '.id')
+          RELEASE_ID=$(gh api /repos/rrmassey/starline-releases/releases/tags/"$TAG" --jq '.id')
 
           echo "Using release id: $RELEASE_ID"
           echo "release_id=$RELEASE_ID" >> "$GITHUB_OUTPUT"
@@ -115,7 +115,7 @@ jobs:
       - name: Checkout private source (with bumped versions)
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
-          repository: rrmassey/PromptPilot_v2.5
+          repository: rrmassey/starline
           token: ${{ secrets.SOURCE_REPO_PAT }}
           ref: main
 
@@ -302,6 +302,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APP_PYTHON_BIN: ""
           PROMPTPILOT_PYTHON_BIN: ""
         with:
           projectPath: desktop/src-tauri
@@ -327,13 +328,13 @@ jobs:
             exit 1
           fi
           gh release download "$TAG" \
-            --repo rrmassey/PromptPilot-releases \
+            --repo rrmassey/starline-releases \
             --pattern "latest.json" \
             --dir /tmp/release-assets
 
       - name: Fix URLs and rename to update.json
         run: |
-          sed 's|rrmassey/PromptPilot_v2.5/releases/download|rrmassey/PromptPilot-releases/releases/download|g' \
+          sed 's|rrmassey/starline/releases/download|rrmassey/starline-releases/releases/download|g' \
             /tmp/release-assets/latest.json > /tmp/release-assets/update.json
 
       - name: Upload update.json and delete latest.json from release
@@ -347,16 +348,16 @@ jobs:
             exit 1
           fi
           gh release upload "$TAG" /tmp/release-assets/update.json \
-            --repo rrmassey/PromptPilot-releases \
+            --repo rrmassey/starline-releases \
             --clobber
           gh release delete-asset "$TAG" latest.json \
-            --repo rrmassey/PromptPilot-releases \
+            --repo rrmassey/starline-releases \
             --yes
 
       - name: Checkout private source
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
-          repository: rrmassey/PromptPilot_v2.5
+          repository: rrmassey/starline
           token: ${{ secrets.SOURCE_REPO_PAT }}
           ref: main
 
@@ -373,7 +374,7 @@ jobs:
           cp /tmp/release-assets/update.json public/update.json
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git remote set-url origin "https://x-access-token:${SOURCE_REPO_PAT}@github.com/rrmassey/PromptPilot_v2.5.git"
+          git remote set-url origin "https://x-access-token:${SOURCE_REPO_PAT}@github.com/rrmassey/starline.git"
           git add public/update.json
           git diff --staged --quiet || git commit -m "chore: update update.json for ${TAG} [skip ci]"
           git push origin HEAD:main
